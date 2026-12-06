@@ -203,6 +203,7 @@ Port durch ein anderes Programm belegt? Die Konsole sagt es ohne Stacktrace; dan
 ### Desktop-Icon (Chrome, ein Klick)
 **Einrichten:** `Desktop-Icon-erstellen.bat` doppelklicken → `Uni-Hotspot.lnk` auf dem Benutzer-Desktop (kein Admin; erneut ausführen überschreibt sie, z. B. nach Verschieben des Projektordners). **Rückgängig:** Verknüpfung löschen.
 **Klick:** läuft Uni-Hotspot schon, öffnet sich nur Chrome als App-Fenster (`--app=http://127.0.0.1:<Port>`); sonst startet der Server minimiert (`start.bat server`, Erststart bis ~3 Min.), danach Chrome. Ohne Chrome: Standardbrowser.
+**Ollama:** läuft es nicht, startet der Klick es mit (minimiertes Fenster „Ollama“, schließen = beenden); abschalten mit `HOTSPOT_OLLAMA=none`.  
 **Port:** wie der Server (`HOTSPOT_PORT`, Standard 4317; läuft die Desktop-App, gilt ihr Port aus `hotspot.lock`). Antwortet dort ein anderes Programm, kommt eine Meldung statt Chrome.
 **Aus Internet/ZIP geladen:** Rechtsklick → Eigenschaften → „Zulassen“ bzw. `Get-ChildItem -Recurse | Unblock-File`; SmartScreen: *Weitere Informationen → Trotzdem ausführen*.
 **Fehlersuche:** Meldung lesen, minimiertes Fenster „Uni-Hotspot“ in der Taskleiste öffnen, Protokoll `<Datenordner>\logs\server.log`; zum Vergleich `start-browser.bat`.

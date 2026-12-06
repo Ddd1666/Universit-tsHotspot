@@ -128,6 +128,7 @@ describe.skipIf(process.platform !== 'win32')('Desktop-Icon: Launcher (Fake-Serv
     HOTSPOT_PORT: String(port),
     HOTSPOT_CHROME: t.chrome,
     HOTSPOT_OPEN_URL_WITH: t.opener,
+    HOTSPOT_OLLAMA: 'none', // Tests starten nie das echte Ollama
     HOTSPOT_START_SCRIPT: t.deadStart,
     HOTSPOT_LAUNCH_NO_DIALOG: '1',
     HOTSPOT_LAUNCH_TIMEOUT: '3',
@@ -141,6 +142,20 @@ describe.skipIf(process.platform !== 'win32')('Desktop-Icon: Launcher (Fake-Serv
     expect(await waitFor(() => t.log('chrome.log')[0])).toBe(`--app=http://127.0.0.1:${port}`);
     expect(t.log('start.log')).toEqual([]);
     expect(t.log('open.log')).toEqual([]);
+  });
+
+  it('Ollama: wird mit "serve" mitgestartet, wenn sein Port frei ist, sonst nicht', async () => {
+    const t = setup();
+    const ollama = path.join(t.dir, 'ollama.cmd');
+    fs.writeFileSync(ollama, ['@echo off', 'echo %*>>"%~dp0ollama.log"', ''].join(String.fromCharCode(13, 10)));
+    const env = { ...baseEnv(t, await fakeServer(401, HOTSPOT_401)), HOTSPOT_OLLAMA: ollama };
+    const busy = await fakeServer(404, '');
+    expect((await run({ ...env, HOTSPOT_OLLAMA_PORT: String(busy) })).code).toBe(0);
+    expect(t.log('ollama.log')).toEqual([]);
+    const r = await run({ ...env, HOTSPOT_OLLAMA_PORT: String(await freePort()) });
+    expect(r.code, r.out).toBe(0);
+    await waitFor(() => t.log('ollama.log').length > 0);
+    expect(t.log('ollama.log')).toEqual(['serve']);
   });
 
   it('(b) läuft nicht: "start.bat server" (Fake) wird gestartet, danach Chrome', async () => {

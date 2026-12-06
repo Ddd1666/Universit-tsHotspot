@@ -5,12 +5,15 @@
 //     Instanz-Sperre (<Datenordner>/hotspot.lock, z. B. Desktop-App mit freiem Port) und HOTSPOT_PORT (wie loadConfig).
 //  2. Nein und Port frei: `start.bat server` in einem minimierten Fenster (Erststart inkl. npm ci/Build), warten.
 //     Antwortet dort etwas anderes: Meldung, kein Browser.
+//     Ollama wird mitgestartet, wenn auf seinem Port nichts lauscht (eigenes minimiertes Fenster).
 //  3. Chrome als App-Fenster (--app=URL), ohne Chrome der Standardbrowser.
 // Fehler: MessageBox (das Launcher-Fenster ist minimiert, eine Konsolenmeldung sähe niemand) + Exit-Code 1.
 //
 // Umgebungsvariablen (Überschreiben/Tests):
 //   HOTSPOT_PORT            wie beim Server (Standard 4317; 0 = freier Port -> nur über die Sperre auffindbar)
 //   HOTSPOT_CHROME          Pfad zu chrome.exe statt der Suche; "none" = so tun, als fehle Chrome
+//   HOTSPOT_OLLAMA          Pfad zu ollama.exe statt der Installation; "none" = nicht mitstarten
+//   HOTSPOT_OLLAMA_PORT     geprüfter Ollama-Port (Standard 11434)
 //   HOTSPOT_OPEN_URL_WITH   Programm statt des Standardbrowsers (Tests)
 //   HOTSPOT_START_SCRIPT    Start-Skript statt start.bat (Tests; bekommt das Argument "server")
 //   HOTSPOT_LAUNCH_TIMEOUT  Wartezeit auf den Server in Sekunden (Standard 180)
@@ -138,6 +141,17 @@ function startServer() {
   spawn(`start "Uni-Hotspot" /min cmd /c ""${script}" server"`, { shell: true, stdio: 'ignore', windowsHide: true });
 }
 
+/** Ollama mitstarten, wenn dort nichts lauscht. Fehlt Ollama, passiert nichts (die App zeigt dann selbst einen Hinweis). */
+async function startOllama() {
+  if (process.env.HOTSPOT_MOCK_OLLAMA === '1') return;
+  const exe = process.env.HOTSPOT_OLLAMA || path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Ollama', 'ollama.exe');
+  // ponytail: nur der Standardport; eine abweichende Ollama-Adresse aus den App-Einstellungen wird nicht gelesen
+  if (!fs.existsSync(exe) || (await probe(Number(process.env.HOTSPOT_OLLAMA_PORT) || 11434)) !== 'free') return;
+  console.log('Starte Ollama …');
+  // wie beim Server: eigenes, minimiertes Fenster (schließen = Ollama beenden)
+  spawn(`start "Ollama" /min cmd /c ""${exe}" serve"`, { shell: true, stdio: 'ignore', windowsHide: true });
+}
+
 function findChrome() {
   const override = process.env.HOTSPOT_CHROME;
   if (override) return override !== 'none' && fs.existsSync(override) ? override : null;
@@ -164,6 +178,7 @@ if (!found.port) {
     console.log('Uni-Hotspot wird gerade schon gestartet (anderer Klick) – Chrome öffnet sich gleich.');
     process.exit(0);
   }
+  await startOllama();
   startServer();
   const end = Date.now() + timeoutMs;
   while (!found.port) {
@@ -179,5 +194,7 @@ if (!found.port) {
       );
     }
   }
+} else {
+  await startOllama();
 }
 openBrowser(url(found.port));
